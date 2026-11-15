@@ -7,6 +7,10 @@ CMSC 481
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <stdio.h>
+#include <iostream>
+#include <string>
+
+#define DEFAULT_BUFFER_LENGTH 512
 
 void attemptConnection(int &iResult, SOCKET &ConnectSocket, struct addrinfo* &ptr);
 
@@ -20,9 +24,9 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    struct addrinfo *result = NULL, *ptr = NULL, hints; //creates sockets for communication
-    ZeroMemory(&hints, sizeof(hints));
-    hints.ai_family = AF_UNSPEC; //socket can use IPv4 or IPv6
+    struct addrinfo *result = NULL, *ptr = NULL, hints; //creates address info structs for connection
+    ZeroMemory(&hints, sizeof(hints)); //zero out connection requirement data
+    hints.ai_family = AF_UNSPEC; //socket can use IPv4 or IPv4
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP; //socket uses TCP protocol
 
@@ -47,14 +51,62 @@ int main(int argc, char* argv[]) {
 
     attemptConnection(iResult, ConnectSocket, ptr); //tries to connect to target address using socket, goes down addrinfo list if failure
 
-    freeaddrinfo(result);
+    //initialize communication variables
+    int receivebufflen = DEFAULT_BUFFER_LENGTH;
+    char receivebuff[DEFAULT_BUFFER_LENGTH];
+    std::string sendbuffstring;
+    char *sendbuff = nullptr;
+    int ptraddrlen = (int)ptr->ai_addrlen;
 
-    if (ConnectSocket == INVALID_SOCKET)
+    //get user input
+    std::getline(std::cin, sendbuffstring);
+    if (sendbuff != nullptr)
     {
-        printf("Server connection failed!\n");
-        WSACleanup();
-        return 1;
+        delete[] sendbuff;
     }
+    sendbuff = new char[sizeof(sendbuffstring) + 1];
+    strncpy(sendbuff, sendbuffstring.c_str(), sizeof(sendbuffstring) + 1);
+
+    do {
+        //send and receive data loop
+        iResult = sendto(ConnectSocket, sendbuff, (int)sizeof(sendbuffstring) + 1, 0, ptr->ai_addr, ptraddrlen);
+        if (iResult == SOCKET_ERROR)
+        {
+            printf("sendto() failed: %d\n", WSAGetLastError());
+            freeaddrinfo(result);
+            closesocket(ConnectSocket);
+            WSACleanup();
+            return 1;
+        }
+
+        //receives data
+        iResult = recvfrom(ConnectSocket, receivebuff, DEFAULT_BUFFER_LENGTH, 0, ptr->ai_addr, &ptraddrlen);
+        if (iResult == SOCKET_ERROR)
+        {
+            printf("receivefrom() failed: %d\n", WSAGetLastError());
+            freeaddrinfo(result);
+            closesocket(ConnectSocket);
+            WSACleanup();
+            return 1;
+        }
+
+        std::getline(std::cin, sendbuffstring);
+        if (sendbuff != nullptr)
+        {
+            delete[] sendbuff;
+        }
+        sendbuff = new char[sizeof(sendbuffstring) + 1];
+        strncpy(sendbuff, sendbuffstring.c_str(), sizeof(sendbuffstring) + 1);
+    } while (sendbuffstring != "exit");
+
+    //closing connection + cleanup
+    if (sendbuff != nullptr)
+    {
+        delete[] sendbuff;
+    }
+    freeaddrinfo(result);
+    closesocket(ConnectSocket);
+    WSACleanup();
 
     return 0;
 
