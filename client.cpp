@@ -15,6 +15,12 @@ CMSC 481
 void attemptConnection(int &iResult, SOCKET &ConnectSocket, struct addrinfo* &ptr);
 
 int main(int argc, char* argv[]) {
+    if (argc != 3)
+    {
+        printf("IP address or port number is missing from call\n");
+        return 1;
+    }
+
     WSADATA wsaData;
     int iResult = WSAStartup(MAKEWORD(2,2), &wsaData);
     if (iResult != 0)
@@ -30,6 +36,7 @@ int main(int argc, char* argv[]) {
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP; //socket uses TCP protocol
 
+    printf("Getting list of addresses matching target address\n");
     iResult = getaddrinfo(argv[1], argv[2], &hints, &result); //creates linked list of addrinfo of target address
     if (iResult != 0)
     {
@@ -40,56 +47,36 @@ int main(int argc, char* argv[]) {
 
     SOCKET ConnectSocket = INVALID_SOCKET;
     ptr = result;
-    ConnectSocket = socket(ptr->ai_family, ptr->ai_socktype, ptr->ai_protocol); //creates a socket for target address
+
+    printf("Creating client socket endpoint\n");
+    ConnectSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol); //creates a socket for target address
     if (ConnectSocket == INVALID_SOCKET)
     {
-        printf("socket() failed: %ld\n", WSAGetLastError());
+        printf("socket() failed: %d\n", WSAGetLastError());
         freeaddrinfo(result);
         WSACleanup();
         return 1;
     }
 
     attemptConnection(iResult, ConnectSocket, ptr); //tries to connect to target address using socket, goes down addrinfo list if failure
+    if (iResult == SOCKET_ERROR)
+    {
+        printf("attemptConnection() failed: %d\n", iResult);
+        closesocket(ConnectSocket);
+        ConnectSocket = INVALID_SOCKET;
+        freeaddrinfo(result);
+        WSACleanup();
+        return 1;
+    }
+    freeaddrinfo(result);
 
     //initialize communication variables
-    int receivebufflen = DEFAULT_BUFFER_LENGTH;
     char receivebuff[DEFAULT_BUFFER_LENGTH];
     std::string sendbuffstring;
     char *sendbuff = nullptr;
-    int ptraddrlen = (int)ptr->ai_addrlen;
-
-    //get user input
-    std::getline(std::cin, sendbuffstring);
-    if (sendbuff != nullptr)
-    {
-        delete[] sendbuff;
-    }
-    sendbuff = new char[sizeof(sendbuffstring) + 1];
-    strncpy(sendbuff, sendbuffstring.c_str(), sizeof(sendbuffstring) + 1);
 
     do {
-        //send and receive data loop
-        iResult = sendto(ConnectSocket, sendbuff, (int)sizeof(sendbuffstring) + 1, 0, ptr->ai_addr, ptraddrlen);
-        if (iResult == SOCKET_ERROR)
-        {
-            printf("sendto() failed: %d\n", WSAGetLastError());
-            freeaddrinfo(result);
-            closesocket(ConnectSocket);
-            WSACleanup();
-            return 1;
-        }
-
-        //receives data
-        iResult = recvfrom(ConnectSocket, receivebuff, DEFAULT_BUFFER_LENGTH, 0, ptr->ai_addr, &ptraddrlen);
-        if (iResult == SOCKET_ERROR)
-        {
-            printf("receivefrom() failed: %d\n", WSAGetLastError());
-            freeaddrinfo(result);
-            closesocket(ConnectSocket);
-            WSACleanup();
-            return 1;
-        }
-
+        //get user input
         std::getline(std::cin, sendbuffstring);
         if (sendbuff != nullptr)
         {
@@ -97,6 +84,27 @@ int main(int argc, char* argv[]) {
         }
         sendbuff = new char[sizeof(sendbuffstring) + 1];
         strncpy(sendbuff, sendbuffstring.c_str(), sizeof(sendbuffstring) + 1);
+
+        //send data
+        iResult = send(ConnectSocket, sendbuff, (int)strlen(sendbuff), 0);
+        if (iResult == SOCKET_ERROR)
+        {
+            printf("send() failed: %d\n", WSAGetLastError());
+            closesocket(ConnectSocket);
+            WSACleanup();
+            return 1;
+        }
+
+        //receives data
+        iResult = recv(ConnectSocket, receivebuff, DEFAULT_BUFFER_LENGTH, 0);
+        if (iResult == SOCKET_ERROR)
+        {
+            printf("recv() failed: %d\n", WSAGetLastError());
+            closesocket(ConnectSocket);
+            WSACleanup();
+            return 1;
+        }
+        printf(receivebuff);
     } while (sendbuffstring != "exit");
 
     //closing connection + cleanup
@@ -104,7 +112,6 @@ int main(int argc, char* argv[]) {
     {
         delete[] sendbuff;
     }
-    freeaddrinfo(result);
     closesocket(ConnectSocket);
     WSACleanup();
 
@@ -113,17 +120,10 @@ int main(int argc, char* argv[]) {
 }
 
 void attemptConnection(int &iResult, SOCKET &ConnectSocket, struct addrinfo* &ptr) {
+    printf("Attempting to connect to address in list: %s\n", ptr->ai_canonname);
     iResult = connect(ConnectSocket, ptr->ai_addr, (int)ptr->ai_addrlen); //connects to target address using socket
-    if (iResult == SOCKET_ERROR)
+    if (iResult == SOCKET_ERROR && ptr->ai_next != NULL) 
     {
-        if (ptr->ai_next != nullptr)
-        {
-            attemptConnection(iResult, ConnectSocket, ptr->ai_next);
-        }
-        else
-        {
-            closesocket(ConnectSocket);
-            ConnectSocket = INVALID_SOCKET;
-        }
+        attemptConnection(iResult, ConnectSocket, ptr->ai_next); //test connection to next address in list
     }
 }
