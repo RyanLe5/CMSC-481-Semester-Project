@@ -48,6 +48,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    //listen socket initialization to listen for new connections
     SOCKET ListenSocket = INVALID_SOCKET;
     ListenSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
     if (ListenSocket == INVALID_SOCKET)
@@ -58,6 +59,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    //binds ip address to listen socket
     iResult = bind(ListenSocket, result->ai_addr, (int)result->ai_addrlen);
     if (iResult == SOCKET_ERROR)
     {
@@ -69,6 +71,7 @@ int main(int argc, char* argv[])
     }
     freeaddrinfo(result);
 
+    //listening using listen socket for new connections
     if (listen(ListenSocket, SOMAXCONN) == SOCKET_ERROR)
     {
         printf("listen() failed: %d\n", WSAGetLastError());
@@ -91,6 +94,7 @@ int main(int argc, char* argv[])
 
     printf("Connected with client\n");
 
+    //parsing dictionary with definitions
     std::ifstream file("dictionary.json");
     if (!file.is_open())
     {
@@ -99,7 +103,6 @@ int main(int argc, char* argv[])
         WSACleanup();
         return 1;
     }
-
     json data = json::parse(file);
 
     char receivebuff[DEFAULT_BUFFER_LENGTH];
@@ -120,7 +123,7 @@ int main(int argc, char* argv[])
         receivestring = receivebuff;
 
         //sends data
-        if (data.contains(receivestring))
+        if (data.contains(receivestring)) //case if word is in dictionary
         {
             printf("Sending reply: %s\n", data[receivebuff].get<std::string>().c_str());
             iResult = send(ClientSocket, data[receivebuff].get<std::string>().c_str(), data[receivebuff].get<std::string>().size() + 1, 0);
@@ -132,7 +135,7 @@ int main(int argc, char* argv[])
                 return 1;
             }
         }
-        else
+        else //case if word is not in dictionary
         {
             printf("Sending reply: %s\n", defaultsendstring);
             iResult = send(ClientSocket, defaultsendstring, (int)sizeof(defaultsendstring), 0);
