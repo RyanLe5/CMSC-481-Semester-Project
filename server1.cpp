@@ -14,7 +14,7 @@ CMSC 481
 
 using json = nlohmann::json;
 
-#define DEFAULT_BUFFER_LENGTH 512
+#define DEFAULT_BUFFER_LENGTH 16384
 
 int main(int argc, char* argv[])
 {
@@ -33,14 +33,14 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    struct addrinfo *result = NULL, *ptr = NULL, hints; //creates address info structs for connection
+    struct addrinfo *result = NULL, hints; //creates address info structs for connection
     ZeroMemory(&hints, sizeof(hints)); //zero out connection requirement data
-    hints.ai_family = AF_UNSPEC; //socket can use IPv4 or IPv4
+    hints.ai_family = AF_INET; //socket can use IPv4 or IPv4
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP; //socket uses TCP protocol
+    hints.ai_flags = AI_PASSIVE;
 
-    printf("Getting list of addresses matching target address\n");
-    iResult = getaddrinfo(NULL, argv[2], &hints, &result); //creates addrinfo structure to create socket endpoint
+    iResult = getaddrinfo(NULL, argv[1], &hints, &result); //creates addrinfo structure to create socket endpoint
     if (iResult != 0)
     {
         printf("getaddrinfo() failed: %d\n", iResult);
@@ -89,6 +89,8 @@ int main(int argc, char* argv[])
     }
     closesocket(ListenSocket); //closes socket once connection is established
 
+    printf("Connected with client\n");
+
     std::ifstream file("dictionary.json");
     if (!file.is_open())
     {
@@ -101,7 +103,8 @@ int main(int argc, char* argv[])
     json data = json::parse(file);
 
     char receivebuff[DEFAULT_BUFFER_LENGTH];
-    char *sendbuff = nullptr;
+    std::string receivestring;
+    char defaultsendstring[] = "Word is not in dictionary.";
 
     do {
         //receives data
@@ -113,17 +116,26 @@ int main(int argc, char* argv[])
             WSACleanup();
             return 1;
         }
-        printf(receivebuff);
+        printf("Client sent message: %s\n", receivebuff);
+        receivestring = receivebuff;
 
-        if (data.contains(receivebuff))
+        //sends data
+        if (data.contains(receivestring))
         {
-            if (sendbuff != nullptr)
+            printf("Sending reply: %s\n", data[receivebuff].get<std::string>().c_str());
+            iResult = send(ClientSocket, data[receivebuff].get<std::string>().c_str(), data[receivebuff].get<std::string>().size() + 1, 0);
+            if (iResult == SOCKET_ERROR)
             {
-                delete[] sendbuff;
+                printf("send() failed: %d\n", WSAGetLastError());
+                closesocket(ClientSocket);
+                WSACleanup();
+                return 1;
             }
-            sendbuff = new char[sizeof(data[receivebuff]) + 1];
-            strncpy(sendbuff, data[receivebuff].get<std::string>().c_str(), sizeof(data[receivebuff].get<std::string>()) + 1);
-            iResult = send(ClientSocket, sendbuff, (int)strlen(sendbuff), 0);
+        }
+        else
+        {
+            printf("Sending reply: %s\n", defaultsendstring);
+            iResult = send(ClientSocket, defaultsendstring, (int)sizeof(defaultsendstring), 0);
             if (iResult == SOCKET_ERROR)
             {
                 printf("send() failed: %d\n", WSAGetLastError());
@@ -134,11 +146,6 @@ int main(int argc, char* argv[])
         }
     } while (iResult > 0);
 
-    //closing connection + cleanup
-    if (sendbuff != nullptr)
-    {
-        delete[] sendbuff;
-    }
     closesocket(ClientSocket);
     WSACleanup();
 

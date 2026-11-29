@@ -10,7 +10,7 @@ CMSC 481
 #include <iostream>
 #include <string>
 
-#define DEFAULT_BUFFER_LENGTH 512
+#define DEFAULT_BUFFER_LENGTH 16384
 
 void attemptConnection(int &iResult, SOCKET &ConnectSocket, struct addrinfo* &ptr);
 
@@ -70,23 +70,19 @@ int main(int argc, char* argv[]) {
     }
     freeaddrinfo(result);
 
+    printf("Connected to server\n");
+
     //initialize communication variables
     char receivebuff[DEFAULT_BUFFER_LENGTH];
     std::string sendbuffstring;
-    char *sendbuff = nullptr;
 
     do {
         //get user input
+        printf("Please enter the word that you need defined: ");
         std::getline(std::cin, sendbuffstring);
-        if (sendbuff != nullptr)
-        {
-            delete[] sendbuff;
-        }
-        sendbuff = new char[sizeof(sendbuffstring) + 1];
-        strncpy(sendbuff, sendbuffstring.c_str(), sizeof(sendbuffstring) + 1);
 
         //send data
-        iResult = send(ConnectSocket, sendbuff, (int)strlen(sendbuff), 0);
+        iResult = send(ConnectSocket, sendbuffstring.c_str(), sendbuffstring.size() + 1, 0);
         if (iResult == SOCKET_ERROR)
         {
             printf("send() failed: %d\n", WSAGetLastError());
@@ -104,14 +100,9 @@ int main(int argc, char* argv[]) {
             WSACleanup();
             return 1;
         }
-        printf(receivebuff);
+        printf("Server replied: %s\n", receivebuff);
     } while (sendbuffstring != "exit");
 
-    //closing connection + cleanup
-    if (sendbuff != nullptr)
-    {
-        delete[] sendbuff;
-    }
     closesocket(ConnectSocket);
     WSACleanup();
 
