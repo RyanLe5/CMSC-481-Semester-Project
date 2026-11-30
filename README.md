@@ -1,10 +1,12 @@
 # CMSC-481-Semester-Project
 
 Created By: Ryan Le
+
 UMBD ID: XA84294
 
 ## Credits
 Usage of nlohmann's json parser: https://github.com/nlohmann/json
+
 Usage of matthereagan's Webster's English Dictionary json file: https://github.com/matthewreagan/WebstersEnglishDictionary
 
 ## Project Description
