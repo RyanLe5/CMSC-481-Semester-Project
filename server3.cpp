@@ -147,7 +147,7 @@ int main(int argc, char* argv[])
                     }
                     else //other errors
                     {
-                        printf("recv() to client socket %llu failed: %d\n", (unsigned long long)sock, WSAGetLastError());
+                        printf("recv() from client socket %llu failed: %d\n", (unsigned long long)sock, WSAGetLastError());
                     }
                     closesocket(sock);
                     FD_CLR(sock, &fullsocketset);

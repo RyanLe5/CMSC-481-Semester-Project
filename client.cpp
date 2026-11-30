@@ -36,7 +36,6 @@ int main(int argc, char* argv[]) {
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP; //socket uses TCP protocol
 
-    printf("Getting list of addresses matching target address\n");
     iResult = getaddrinfo(argv[1], argv[2], &hints, &result); //creates linked list of addrinfo of target address
     if (iResult != 0)
     {
@@ -48,7 +47,6 @@ int main(int argc, char* argv[]) {
     SOCKET ConnectSocket = INVALID_SOCKET;
     ptr = result;
 
-    printf("Creating client socket endpoint\n");
     ConnectSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol); //creates a socket for target address
     if (ConnectSocket == INVALID_SOCKET)
     {
@@ -111,7 +109,6 @@ int main(int argc, char* argv[]) {
 }
 
 void attemptConnection(int &iResult, SOCKET &ConnectSocket, struct addrinfo* &ptr) {
-    printf("Attempting to connect to address in list: %s\n", ptr->ai_canonname);
     iResult = connect(ConnectSocket, ptr->ai_addr, (int)ptr->ai_addrlen); //connects to target address using socket
     if (iResult == SOCKET_ERROR && ptr->ai_next != NULL) 
     {
