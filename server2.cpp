@@ -123,7 +123,7 @@ int main(int argc, char* argv[])
         {
             if (iResult == 0)
             {
-                printf("Client socket %d disconnected", ClientSocket);
+                printf("Client socket %d disconnected\n", ClientSocket);
             }
             else
             {
@@ -144,7 +144,7 @@ int main(int argc, char* argv[])
             {
                 if (iResult == 0)
                 {
-                    printf("Client socket %d disconnected", ClientSocket);
+                    printf("Client socket %d disconnected\n", ClientSocket);
                 }
                 else
                 {
@@ -162,7 +162,7 @@ int main(int argc, char* argv[])
             {
                 if (iResult == 0)
                 {
-                    printf("Client socket %d disconnected", ClientSocket);
+                    printf("Client socket %d disconnected\n", ClientSocket);
                 }
                 else
                 {

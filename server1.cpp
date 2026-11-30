@@ -80,20 +80,6 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    SOCKET ClientSocket = INVALID_SOCKET; //for accepting clients on the socket
-
-    ClientSocket = accept(ListenSocket, NULL, NULL); //goes to accept a client
-    if (ClientSocket == INVALID_SOCKET)
-    {
-        printf("accept() failed: %d\n", WSAGetLastError());
-        closesocket(ListenSocket);
-        WSACleanup();
-        return 1;
-    }
-    closesocket(ListenSocket); //closes socket once connection is established
-
-    printf("Connected with client\n");
-
     //parsing dictionary with definitions
     std::ifstream file("dictionary.json");
     if (!file.is_open())
@@ -109,47 +95,81 @@ int main(int argc, char* argv[])
     std::string receivestring;
     char defaultsendstring[] = "Word is not in dictionary.";
 
-    do {
-        //receives data
-        iResult = recv(ClientSocket, receivebuff, DEFAULT_BUFFER_LENGTH, 0);
-        if (iResult == SOCKET_ERROR)
+    while (1)
+    {
+        SOCKET ClientSocket = INVALID_SOCKET; //for accepting clients on the socket
+
+        ClientSocket = accept(ListenSocket, NULL, NULL); //goes to accept a client
+        if (ClientSocket == INVALID_SOCKET)
         {
-            printf("recv() failed: %d\n", WSAGetLastError());
-            closesocket(ClientSocket);
+            printf("accept() failed: %d\n", WSAGetLastError());
+            closesocket(ListenSocket);
             WSACleanup();
             return 1;
         }
-        printf("Client sent message: %s\n", receivebuff);
-        receivestring = receivebuff;
 
-        //sends data
-        if (data.contains(receivestring)) //case if word is in dictionary
+        printf("Connected with client\n");
+
+        do 
         {
-            printf("Sending reply: %s\n", data[receivebuff].get<std::string>().c_str());
-            iResult = send(ClientSocket, data[receivebuff].get<std::string>().c_str(), data[receivebuff].get<std::string>().size() + 1, 0);
+            //receives data
+            iResult = recv(ClientSocket, receivebuff, DEFAULT_BUFFER_LENGTH, 0);
             if (iResult == SOCKET_ERROR)
             {
-                printf("send() failed: %d\n", WSAGetLastError());
+                if (WSAGetLastError() == WSAECONNRESET)
+                {
+                    printf("Client socket %llu disconnected\n", (unsigned long long)ClientSocket);
+                }
+                else //other errors
+                {
+                    printf("recv() from client socket %llu failed: %d\n", (unsigned long long)ClientSocket, WSAGetLastError());
+                }
                 closesocket(ClientSocket);
-                WSACleanup();
-                return 1;
             }
-        }
-        else //case if word is not in dictionary
-        {
-            printf("Sending reply: %s\n", defaultsendstring);
-            iResult = send(ClientSocket, defaultsendstring, (int)sizeof(defaultsendstring), 0);
-            if (iResult == SOCKET_ERROR)
-            {
-                printf("send() failed: %d\n", WSAGetLastError());
-                closesocket(ClientSocket);
-                WSACleanup();
-                return 1;
-            }
-        }
-    } while (iResult > 0);
+            printf("Client sent message: %s\n", receivebuff);
+            receivestring = receivebuff;
 
-    closesocket(ClientSocket);
+            //sends data
+            if (iResult != SOCKET_ERROR)
+            {
+                if (data.contains(receivestring)) //case if word is in dictionary
+                {
+                    printf("Sending reply: %s\n", data[receivebuff].get<std::string>().c_str());
+                    iResult = send(ClientSocket, data[receivebuff].get<std::string>().c_str(), data[receivebuff].get<std::string>().size() + 1, 0);
+                    if (iResult == SOCKET_ERROR)
+                    {
+                        if (WSAGetLastError() == WSAECONNRESET)
+                        {
+                            printf("Client socket %llu disconnected\n", (unsigned long long)ClientSocket);
+                        }
+                        else //other errors
+                        {
+                            printf("send() from client socket %llu failed: %d\n", (unsigned long long)ClientSocket, WSAGetLastError());
+                        }
+                        closesocket(ClientSocket);
+                    }
+                }
+                else //case if word is not in dictionary
+                {
+                    printf("Sending reply: %s\n", defaultsendstring);
+                    iResult = send(ClientSocket, defaultsendstring, (int)sizeof(defaultsendstring), 0);
+                    if (iResult == SOCKET_ERROR)
+                    {
+                        if (WSAGetLastError() == WSAECONNRESET)
+                        {
+                            printf("Client socket %llu disconnected\n", (unsigned long long)ClientSocket);
+                        }
+                        else //other errors
+                        {
+                            printf("send() from client socket %llu failed: %d\n", (unsigned long long)ClientSocket, WSAGetLastError());
+                        }
+                        closesocket(ClientSocket);
+                    }
+                }
+            }
+        } while (iResult != SOCKET_ERROR);
+    }
+
     WSACleanup();
 
     return 0;
