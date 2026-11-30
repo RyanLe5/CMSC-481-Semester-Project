@@ -20,6 +20,7 @@ not present in Windows. client.exe server1.exe and server3.exe must be ran on a 
 while server2.exe must be ran on a Linux terminal. Windows Subsystem for Linux is recommended to run server2.exe.
 
 Each piece of code is compiled using the following commands (ensure that your computer has the g++ compiler):
+
 In Windows command prompt:
 ```
 g++ -Wall client.cpp -o client.exe -lws2_32
