@@ -40,63 +40,64 @@ int main(int argc, char* argv[])
     hints.ai_protocol = IPPROTO_TCP; //socket uses TCP protocol
     hints.ai_flags = AI_PASSIVE;
 
-    iResult = getaddrinfo(NULL, argv[1], &hints, &result); //creates addrinfo structure to create socket endpoint
-    if (iResult != 0)
-    {
-        printf("getaddrinfo() failed: %d\n", iResult);
-        WSACleanup();
-        return 1;
-    }
-
-    //listen socket initialization to listen for new connections
-    SOCKET ListenSocket = INVALID_SOCKET;
-    ListenSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
-    if (ListenSocket == INVALID_SOCKET)
-    {
-        printf("socket() failed: %d\n", WSAGetLastError());
-        freeaddrinfo(result);
-        WSACleanup();
-        return 1;
-    }
-
-    //binds ip address to listen socket
-    iResult = bind(ListenSocket, result->ai_addr, (int)result->ai_addrlen);
-    if (iResult == SOCKET_ERROR)
-    {
-        printf("bind() failed: %d\n", WSAGetLastError());
-        freeaddrinfo(result);
-        closesocket(ListenSocket);
-        WSACleanup();
-        return 1;
-    }
-    freeaddrinfo(result);
-
-    //listening using listen socket for new connections
-    if (listen(ListenSocket, SOMAXCONN) == SOCKET_ERROR)
-    {
-        printf("listen() failed: %d\n", WSAGetLastError());
-        closesocket(ListenSocket);
-        WSACleanup();
-        return 1;
-    }
-
-    //parsing dictionary with definitions
-    std::ifstream file("dictionary.json");
-    if (!file.is_open())
-    {
-        printf("dictionary.json initialization failed\n");
-        closesocket(ListenSocket);
-        WSACleanup();
-        return 1;
-    }
-    json data = json::parse(file);
-
-    char receivebuff[DEFAULT_BUFFER_LENGTH];
-    std::string receivestring;
-    char defaultsendstring[] = "Word is not in dictionary.";
-
     while (1)
     {
+
+        iResult = getaddrinfo(NULL, argv[1], &hints, &result); //creates addrinfo structure to create socket endpoint
+        if (iResult != 0)
+        {
+            printf("getaddrinfo() failed: %d\n", iResult);
+            WSACleanup();
+            return 1;
+        }
+
+        //listen socket initialization to listen for new connections
+        SOCKET ListenSocket = INVALID_SOCKET;
+        ListenSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
+        if (ListenSocket == INVALID_SOCKET)
+        {
+            printf("socket() failed: %d\n", WSAGetLastError());
+            freeaddrinfo(result);
+            WSACleanup();
+            return 1;
+        }
+
+        //binds ip address to listen socket
+        iResult = bind(ListenSocket, result->ai_addr, (int)result->ai_addrlen);
+        if (iResult == SOCKET_ERROR)
+        {
+            printf("bind() failed: %d\n", WSAGetLastError());
+            freeaddrinfo(result);
+            closesocket(ListenSocket);
+            WSACleanup();
+            return 1;
+        }
+        freeaddrinfo(result);
+
+        //listening using listen socket for new connections
+        if (listen(ListenSocket, SOMAXCONN) == SOCKET_ERROR)
+        {
+            printf("listen() failed: %d\n", WSAGetLastError());
+            closesocket(ListenSocket);
+            WSACleanup();
+            return 1;
+        }
+
+        //parsing dictionary with definitions
+        std::ifstream file("dictionary.json");
+        if (!file.is_open())
+        {
+            printf("dictionary.json initialization failed\n");
+            closesocket(ListenSocket);
+            WSACleanup();
+            return 1;
+        }
+        json data = json::parse(file);
+
+        char receivebuff[DEFAULT_BUFFER_LENGTH];
+        std::string receivestring;
+        char defaultsendstring[] = "Word is not in dictionary.";
+
         SOCKET ClientSocket = INVALID_SOCKET; //for accepting clients on the socket
 
         ClientSocket = accept(ListenSocket, NULL, NULL); //goes to accept a client
@@ -107,8 +108,9 @@ int main(int argc, char* argv[])
             WSACleanup();
             return 1;
         }
+        closesocket(ListenSocket); //closes listen socket when client connects
 
-        printf("Connected with client\n");
+        printf("Connected with client socket %llu\n", (unsigned long long)ClientSocket);
 
         do 
         {

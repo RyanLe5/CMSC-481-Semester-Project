@@ -65,36 +65,68 @@ Please enter the word that you need defined:
 Client Output:
 ```
 client.exe 127.0.0.1 10230
-Connected to server
-Please enter the word that you need defined: june
+attemptConnection() failed: -1
 ```
 
-### 3. client disconnects from server1.exe while another client tries to send input
+### 3. client disconnects from server1.exe and another client connects
 Server Output:
 ```
 server1.exe 10230
-Connected with client
+Connected with client socket 308
 Client sent message: twelve
 Sending reply: One more that eleven; two and ten; twice six; a dozen. Twelve- men's morris. See the Note under Morris. -- Twelve Tables. (Rom. Antiq.) See under Table.
 
 1. The number next following eleven; the sum of ten and two, or of twice six; twelve units or objects; a dozen. 2. A symbol representing twelve units, as 12, or xii. The Twelve (Script.), the twelve apostles. Matt. xxvi. 20.
-Client sent message: wefwf
-Sending reply: Word is not in dictionary.
 Client sent message:
 Sending reply: Word is not in dictionary.
 Client socket 308 disconnected
-Connected with client
-Client sent message: june
-Sending reply: The sixth month of the year, containing thirty days. And what is so rare as a day in June Then, if ever, come perfect days. Lowell. June beetle, June bug (Zo├╢l.), any one of several species of large brown beetles of the genus Lachnosterna and related genera; -- so called because they begin to fly, in the northern United States, about the first of June. The larv├ª of the June beetles live under ground, and feed upon the roots of grasses and other plants. Called also May bug or May beetle. -- June grass (Bot.), a New England name for Kentucky blue grass. See Blue glass, and Illustration in Appendix.
+Connected with client socket 308
+Client sent message: two
+Sending reply: One and one; twice one. "Two great lights." Gen. i. 16. "Two black clouds." Milton. Note: Two is often joined with other words, forming compounds signifying divided into, consisting of, or having, two parts, divisions, organs, or the like; as two-bladed, two-celled, two-eared, two-flowered, twohand, two-headed, two-horse, two-leafed or two- leaved, two-legged, two-lobed, two-masted, two-named, two-part, two- petaled, two-pronged, two-seeded, two-sided, two-story, two-stringed, two-foothed, two-valved, two-winged, and the like. One or two, a phrase often used indefinitely for a small number.
+
+1. The sum of one; the number next greater than one, and next less than three; two units or objects. 2. A symbol representing two units, as 2, II., or ii. In two, asunder; into parts; in halves; in twain; as, cut in two.
+Client sent message:
+Sending reply: Word is not in dictionary.
+Client socket 308 disconnected
 ```
 
-Connecting Client Output:
+Client 1 Output:
 ```
 client.exe 127.0.0.1 10230
 Connected to server
-Please enter the word that you need defined: june
-Server replied: The sixth month of the year, containing thirty days. And what is so rare as a day in June Then, if ever, come perfect days. Lowell. June beetle, June bug (Zo├╢l.), any one of several species of large brown beetles of the genus Lachnosterna and related genera; -- so called because they begin to fly, in the northern United States, about the first of June. The larv├ª of the June beetles live under ground, and feed upon the roots of grasses and other plants. Called also May bug or May beetle. -- June grass (Bot.), a New England name for Kentucky blue grass. See Blue glass, and Illustration in Appendix.
-Please enter the word that you need defined:
+Please enter the word that you need defined: twelve
+Server replied: One more that eleven; two and ten; twice six; a dozen. Twelve- men's morris. See the Note under Morris. -- Twelve Tables. (Rom. Antiq.) See under Table.
+
+1. The number next following eleven; the sum of ten and two, or of twice six; twelve units or objects; a dozen. 2. A symbol representing twelve units, as 12, or xii. The Twelve (Script.), the twelve apostles. Matt. xxvi. 20.
+Please enter the word that you need defined: wefwf
+Server replied: Word is not in dictionary.
+Please enter the word that you need defined: ^C
+C:\Users\rando\OneDrive\Desktop\CMSC-481-Semester-Project>client.exe 127.0.0.1 10230
+Connected to server
+Please enter the word that you need defined: twelve
+Server replied: One more that eleven; two and ten; twice six; a dozen. Twelve- men's morris. See the Note under Morris. -- Twelve Tables. (Rom. Antiq.) See under Table.
+
+1. The number next following eleven; the sum of ten and two, or of twice six; twelve units or objects; a dozen. 2. A symbol representing twelve units, as 12, or xii. The Twelve (Script.), the twelve apostles. Matt. xxvi. 20.
+Please enter the word that you need defined: ^C
+
+```
+
+Client 2 Output:
+```
+client.exe 127.0.0.1 10230
+Connected to server
+Please enter the word that you need defined: two
+Server replied: One and one; twice one. "Two great lights." Gen. i. 16. "Two black clouds." Milton. Note: Two is often joined with other words, forming compounds signifying divided into, consisting of, or having, two parts, divisions, organs, or the like; as two-bladed, two-celled, two-eared, two-flowered, twohand, two-headed, two-horse, two-leafed or two- leaved, two-legged, two-lobed, two-masted, two-named, two-part, two- petaled, two-pronged, two-seeded, two-sided, two-story, two-stringed, two-foothed, two-valved, two-winged, and the like. One or two, a phrase often used indefinitely for a small number.
+
+1. The sum of one; the number next greater than one, and next less than three; two units or objects. 2. A symbol representing two units, as 2, II., or ii. In two, asunder; into parts; in halves; in twain; as, cut in two.
+Please enter the word that you need defined: send(^C
+C:\Users\rando\OneDrive\Desktop\CMSC-481-Semester-Project>client.exe 127.0.0.1 10230
+Connected to server
+Please enter the word that you need defined: two
+Server replied: One and one; twice one. "Two great lights." Gen. i. 16. "Two black clouds." Milton. Note: Two is often joined with other words, forming compounds signifying divided into, consisting of, or having, two parts, divisions, organs, or the like; as two-bladed, two-celled, two-eared, two-flowered, twohand, two-headed, two-horse, two-leafed or two- leaved, two-legged, two-lobed, two-masted, two-named, two-part, two- petaled, two-pronged, two-seeded, two-sided, two-story, two-stringed, two-foothed, two-valved, two-winged, and the like. One or two, a phrase often used indefinitely for a small number.
+
+1. The sum of one; the number next greater than one, and next less than three; two units or objects. 2. A symbol representing two units, as 2, II., or ii. In two, asunder; into parts; in halves; in twain; as, cut in two.
+Please enter the word that you need defined: ^C
 
 ```
 
